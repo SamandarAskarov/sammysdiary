@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sammy's Diary</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #fdfcfb; }
+        .serif { font-family: 'Playfair Display', serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [quotes, setQuotes] = useState([]);
+            const [isAdding, setIsAdding] = useState(false);
+            const [newQuote, setNewQuote] = useState('');
+            const [newAuthor, setNewAuthor] = useState('');
+
+            useEffect(() => {
+                const saved = localStorage.getItem('sammys_diary_quotes');
+                setQuotes(saved ? JSON.parse(saved) : [
+                    { id: 1, text: "The only way to do great work is to love what you do.", author: "Steve Jobs", date: new Date().toLocaleDateString(), fav: true },
+                    { id: 2, text: "In the middle of every difficulty lies opportunity.", author: "Albert Einstein", date: new Date().toLocaleDateString(), fav: false }
+                ]);
+            }, []);
+
+            useEffect(() => {
+                if (quotes.length > 0) localStorage.setItem('sammys_diary_quotes', JSON.stringify(quotes));
+            }, [quotes]);
+
+            const addQuote = (e) => {
+                e.preventDefault();
+                if (!newQuote.trim()) return;
+                const quote = { id: Date.now(), text: newQuote, author: newAuthor || 'Anonymous', date: new Date().toLocaleDateString(), fav: false };
+                setQuotes([quote, ...quotes]);
+                setNewQuote(''); setNewAuthor(''); setIsAdding(false);
+            };
+
+            const toggleFav = (id) => setQuotes(quotes.map(q => q.id === id ? { ...q, fav: !q.fav } : q));
+            const remove = (id) => setQuotes(quotes.filter(q => q.id !== id));
+
+            return (
+                <div className="max-w-4xl mx-auto p-6">
+                    <nav className="flex justify-between items-center mb-12 py-4 border-b border-stone-200">
+                        <h1 className="serif text-2xl font-bold">Sammy's Diary</h1>
+                        <button onClick={() => setIsAdding(true)} className="bg-stone-900 text-white px-4 py-2 rounded-lg hover:bg-stone-800 transition">
+                            + New Quote
+                        </button>
+                    </nav>
+
+                    <div className="grid gap-6 md:grid-cols-2">
+                        {quotes.map(q => (
+                            <div key={q.id} className="bg-white p-6 rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition">
+                                <p className="serif text-xl mb-4">"{q.text}"</p>
+                                <div className="flex justify-between items-center text-sm text-stone-500">
+                                    <span>— {q.author}</span>
+                                    <div className="flex gap-3">
+                                        <button onClick={() => toggleFav(q.id)} className={q.fav ? "text-red-500" : "text-stone-300"}>❤</button>
+                                        <button onClick={() => remove(q.id)} className="hover:text-red-500">✕</button>
+                                    </div>
+                                </div>
+                                <div className="text-[10px] uppercase tracking-wider text-stone-300 mt-4">{q.date}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {isAdding && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                            <div className="bg-white p-8 rounded-2xl w-full max-w-md">
+                                <h2 className="serif text-xl mb-6">New Entry</h2>
+                                <form onSubmit={addQuote} className="space-y-4">
+                                    <textarea required value={newQuote} onChange={e => setNewQuote(e.target.value)} placeholder="Your quote..." className="w-full p-3 border rounded-lg h-32 focus:ring-2 ring-stone-900 outline-none" />
+                                    <input value={newAuthor} onChange={e => setNewAuthor(e.target.value)} placeholder="Author" className="w-full p-3 border rounded-lg focus:ring-2 ring-stone-900 outline-none" />
+                                    <div className="flex gap-2 pt-4">
+                                        <button type="button" onClick={() => setIsAdding(false)} className="flex-1 py-2 border rounded-lg">Cancel</button>
+                                        <button type="submit" className="flex-1 py-2 bg-stone-900 text-white rounded-lg">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
